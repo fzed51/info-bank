@@ -30,6 +30,8 @@ npm run preview:demo     # sert dist-demo/ sur http://127.0.0.1:4180
 
 ## Règles essentielles
 
+- Ce projet utilise npm (champ `packageManager` de `package.json`) : ne pas lancer `yarn` ni `pnpm`, et ne commiter que `package-lock.json` comme fichier de verrouillage.
+<!-- Pourquoi : faute de déclaration, Yarn a été lancé dans le dépôt le 2026-11-28 ; ses fichiers PnP ont ensuite été abîmés par `npm run format` et un `yarn.lock` en doublon a été commité (2026-12-05). -->
 - Ne jamais afficher, copier ni commiter `.env`, `public/data.enc`, `dist/`, ni le contenu de `%APPDATA%\info-bank\` ou de `../connect-bank/out/`. Pour vérifier des données réelles, s'en tenir aux nombres, dates et empreintes ; pour vérifier l'interface, utiliser des données fictives (`IB_DATA_DIR` et `CONNECT_BANK_DIR` vers un dossier temporaire).
 <!-- Pourquoi : le dépôt est public et `out/` contient les opérations réelles de l'utilisateur. Règle reprise de connect-bank ; les captures d'écran de l'app ont été faites sur un jeu fictif pour cette raison (2026-11-08). -->
 - Ne jamais lire `state.json` ni la clé `.pem` de connect-bank, ne jamais lancer `eb:link`, et ne pas lancer de `fetch` réel sans l'accord de l'utilisateur.

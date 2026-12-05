@@ -4,6 +4,7 @@
   "description": "PWA mobile : solde, évolution et projection de fin de mois, données chiffrées",
   "private": true,
   "type": "module",
+  "packageManager": "npm@11.17.0",
   "engines": {
     "node": ">=24.12"
   },
