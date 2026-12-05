@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { OccurrenceStatus, PayloadOccurrence } from "../../core/types.ts";
+import { plannedExpenses } from "../data.ts";
 import { amountClass, formatCents, formatShortDate } from "../format.ts";
 
 interface Props {
@@ -55,11 +56,23 @@ export function PlannedList({ occurrences, currency }: Props) {
   const [showPast, setShowPast] = useState(false);
   const upcoming = occurrences.filter(isPending);
   const past = occurrences.filter((o) => !isPending(o));
+  const expenses = plannedExpenses(occurrences);
+  // Sans le signe : « Dépenses » le dit déjà.
+  const spent = (cents: number) => formatCents(Math.abs(cents), currency);
   return (
     <section class="card" aria-labelledby="planned-title">
-      <h2 id="planned-title" class="section-title">
-        Opérations prévues ce mois-ci
-      </h2>
+      <div>
+        <h2 id="planned-title" class="section-title">
+          Opérations prévues ce mois-ci
+        </h2>
+        {expenses.totalCents !== 0 && (
+          <p class="planned-total muted">
+            Dépenses : reste{" "}
+            <span class="figures">{spent(expenses.remainingCents)}</span> /{" "}
+            <span class="figures">{spent(expenses.totalCents)}</span> au total
+          </p>
+        )}
+      </div>
       {occurrences.length === 0 ? (
         <p class="muted">
           Aucune opération récurrente déclarée (backoffice local).

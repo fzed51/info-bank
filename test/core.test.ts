@@ -1,7 +1,11 @@
 // Tests hors ligne : données fabriquées uniquement, aucune donnée bancaire réelle.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initialTxIndexes, plannedSteps } from "../src/app/data.ts";
+import {
+  initialTxIndexes,
+  plannedExpenses,
+  plannedSteps,
+} from "../src/app/data.ts";
 import {
   demoPassphrase,
   demoRules,
@@ -758,6 +762,33 @@ test("Graphique : escalier des seules opérations prévues encore attendues", ()
     { date: "2026-11-27", cents: 340000 },
   ]);
   assert.deepEqual(plannedSteps(100000, [], "2026-11-08"), []);
+});
+
+test("Opérations prévues : total des dépenses du mois et reste à passer", () => {
+  const occ = (
+    expectedCents: number,
+    status: PayloadOccurrence["status"],
+    txCents?: number,
+  ): PayloadOccurrence => ({
+    ruleId: "r",
+    name: "r",
+    period: "2026-11",
+    expected: "2026-11-10",
+    expectedCents,
+    status,
+    txCents,
+  });
+  assert.deepEqual(
+    plannedExpenses([
+      occ(-80000, "passee", -82000), // au montant réel
+      occ(-4500, "en-retard"),
+      occ(-1000, "a-venir"),
+      occ(-2000, "ignoree"), // n'a pas lieu
+      occ(250000, "a-venir"), // recette
+    ]),
+    { remainingCents: -5500, totalCents: -87500 },
+  );
+  assert.deepEqual(plannedExpenses([]), { remainingCents: 0, totalCents: 0 });
 });
 
 test("Courbes de dépenses : mois repartant de 0, hors règles, réel puis projection", () => {

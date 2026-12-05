@@ -379,6 +379,11 @@ textarea {
   font-weight: 500;
 }
 
+/* Total des dépenses prévues, collé au titre de sa carte. */
+.planned-total {
+  font-size: var(--text-xs);
+}
+
 /* --- Registre (listes) ------------------------------------------------- */
 
 .ledger {

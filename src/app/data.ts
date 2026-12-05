@@ -88,7 +88,30 @@ export function plannedSteps(
     });
 }
 
-/** Vue « Total » : somme des comptes (les virements internes s'annulent). */
+/**
+ * Dépenses prévues du mois (débits seulement, hors ignorées), en centimes signés :
+ * `remainingCents` encore attendues, `totalCents` avec celles déjà passées, comptées
+ * au montant réel.
+ */
+export function plannedExpenses(occurrences: PayloadOccurrence[]): {
+  remainingCents: number;
+  totalCents: number;
+} {
+  let remainingCents = 0;
+  let totalCents = 0;
+  for (const o of occurrences) {
+    if (o.expectedCents >= 0 || o.status === "ignoree") continue;
+    if (o.status === "passee") {
+      totalCents += o.txCents ?? o.expectedCents;
+    } else {
+      remainingCents += o.expectedCents;
+      totalCents += o.expectedCents;
+    }
+  }
+  return { remainingCents, totalCents };
+}
+
+/** Vue « Total » :somme des comptes (les virements internes s'annulent). */
 export function totalAccount(accounts: PayloadAccount[]): PayloadAccount {
   const length = Math.max(0, ...accounts.map((a) => a.history.length));
   const history = Array.from({ length }, (_, i) =>
