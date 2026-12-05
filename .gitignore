@@ -5,3 +5,6 @@ public/data.enc
 *.pem
 *.key
 dist-demo/
+.pnp.cjs
+.pnp.loader.mjs
+.yarn/
