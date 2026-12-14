@@ -345,6 +345,17 @@
   max-width: 760px;
 }
 
+/* Filtre des règles : largeur du contenu, retour à la ligne sur petit écran. */
+.bo-filter {
+  flex-wrap: wrap;
+  width: fit-content;
+  margin-block: var(--space-3);
+}
+
+.bo-filter .segment {
+  padding-inline: var(--space-3);
+}
+
 /* En-têtes triables de la liste des règles : centrés pour rester alignés avec les autres colonnes. */
 .bo-table thead th {
   vertical-align: middle;

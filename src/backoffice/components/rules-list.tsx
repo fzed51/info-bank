@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { formatCents, formatShortDate } from "../../app/format.ts";
+import { periodOf } from "../../core/dates.ts";
 import { type RuleHits, ruleHits } from "../../core/matching.ts";
 import {
   duplicateRule,
@@ -7,13 +8,36 @@ import {
   type RuleSortKey,
   sortRules,
 } from "../../core/rules.ts";
-import { describeSchedule } from "../../core/schedule.ts";
+import {
+  describeSchedule,
+  type RulePhase,
+  rulePhase,
+} from "../../core/schedule.ts";
 import type { RecurringRule, Tx } from "../../core/types.ts";
+
+export type RuleFilter = RulePhase | "all";
+
+const filters: [RuleFilter, string][] = [
+  ["current", "En cours"],
+  ["upcoming", "À venir"],
+  ["ended", "Terminées"],
+  ["all", "Toutes"],
+];
+
+const emptyMessages: Record<RuleFilter, string> = {
+  current: "Aucune règle en cours.",
+  upcoming: "Aucune règle à venir.",
+  ended: "Aucune règle terminée.",
+  all: "Aucune règle.",
+};
 
 interface Props {
   account: string;
   rules: RecurringRule[];
   txs: Tx[];
+  today: string;
+  filter: RuleFilter;
+  onFilter: (filter: RuleFilter) => void;
   onEdit: (rule: RecurringRule) => void;
   onDelete: (id: string) => void;
   onToggle: (rule: RecurringRule) => void;
@@ -118,6 +142,9 @@ export function RulesList({
   account,
   rules,
   txs,
+  today,
+  filter,
+  onFilter,
   onEdit,
   onDelete,
   onToggle,
@@ -132,6 +159,15 @@ export function RulesList({
     rules.filter((r) => r.account === account),
     sort.key,
     sort.dir,
+  );
+  const phases = new Map(own.map((r) => [r.id, rulePhase(r, periodOf(today))]));
+  const countOf = (f: RuleFilter) =>
+    f === "all" ? own.length : own.filter((r) => phases.get(r.id) === f).length;
+  // Filtre sans objet (et masqué) si toutes les règles du compte sont en cours.
+  const filterable = countOf("current") < own.length;
+  const shownFilter = filterable ? filter : "all";
+  const shown = own.filter(
+    (r) => shownFilter === "all" || phases.get(r.id) === shownFilter,
   );
   const onSort = (key: RuleSortKey) =>
     setSort((s) => ({
@@ -154,10 +190,28 @@ export function RulesList({
           Nouvelle règle
         </button>
       </div>
+      {filterable && (
+        <fieldset class="segmented bo-filter">
+          <legend class="visually-hidden">Règles affichées</legend>
+          {filters.map(([f, label]) => (
+            <button
+              key={f}
+              type="button"
+              class={f === filter ? "segment active" : "segment"}
+              aria-pressed={f === filter}
+              onClick={() => onFilter(f)}
+            >
+              {label} ({countOf(f)})
+            </button>
+          ))}
+        </fieldset>
+      )}
       {own.length === 0 ? (
         <p class="muted">
           Aucune règle. Partez de l'onglet « Suggestions » ou créez-en une.
         </p>
+      ) : shown.length === 0 ? (
+        <p class="muted">{emptyMessages[shownFilter]}</p>
       ) : (
         <div class="bo-scroll">
           <table class="bo-table">
@@ -192,7 +246,7 @@ export function RulesList({
               </tr>
             </thead>
             <tbody>
-              {own.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.id} class={r.active ? "" : "inactive"}>
                   <td>
                     {r.name}

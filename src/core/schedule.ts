@@ -1,5 +1,5 @@
-import { daysInMonth, monthOf, monthsBetween } from "./dates.ts";
-import type { Schedule } from "./types.ts";
+import { addMonths, daysInMonth, monthOf, monthsBetween } from "./dates.ts";
+import type { RecurringRule, Schedule } from "./types.ts";
 
 /** Le calendrier prévoit-il une occurrence pour ce mois (YYYY-MM) ? */
 export function isScheduled(schedule: Schedule, period: string): boolean {
@@ -23,6 +23,34 @@ export function expectedDate(
   if (!isScheduled(schedule, period)) return undefined;
   const day = Math.min(Math.max(1, schedule.day), daysInMonth(period));
   return `${period}-${String(day).padStart(2, "0")}`;
+}
+
+/** Situation d'une règle par rapport à un mois : en cours, pas encore commencée, ou terminée. */
+export type RulePhase = "current" | "upcoming" | "ended";
+
+/**
+ * Cycle maximal d'un calendrier, en mois : `every.n` va jusqu'à 24 et les mois actifs se
+ * répètent tous les 12, mais 24 n'est pas un multiple de tous les `n` (ex. 23 × 12).
+ */
+const maxCycleMonths = 24 * 12;
+
+/**
+ * Situation de la règle au mois `period`. Une règle saisonnière ou annuelle reste « en
+ * cours » entre deux échéances ; elle est terminée quand plus aucune n'est possible, même
+ * si sa date de fin n'est pas atteinte. Le calendrier d'une règle « ignorer » ne
+ * s'applique pas : elle est toujours en cours.
+ */
+export function rulePhase(rule: RecurringRule, period: string): RulePhase {
+  if (rule.kind === "ignore") return "current";
+  const { schedule } = rule;
+  const upcoming = schedule.start !== undefined && schedule.start > period;
+  const from = upcoming ? (schedule.start as string) : period;
+  for (let i = 0; i < maxCycleMonths; i++) {
+    const p = addMonths(from, i);
+    if (schedule.end && p > schedule.end) break;
+    if (isScheduled(schedule, p)) return upcoming ? "upcoming" : "current";
+  }
+  return "ended";
 }
 
 const monthNames = [

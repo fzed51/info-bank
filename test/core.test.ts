@@ -49,7 +49,7 @@ import {
   sortRules,
   validateRulesFile,
 } from "../src/core/rules.ts";
-import { expectedDate, monthSpan } from "../src/core/schedule.ts";
+import { expectedDate, monthSpan, rulePhase } from "../src/core/schedule.ts";
 import { spendingCurves } from "../src/core/spending-curves.ts";
 import { suggestRecurring } from "../src/core/suggest.ts";
 import type {
@@ -656,6 +656,41 @@ test("Suggestions : motif coupé avant les références SEPA (ICS, RUM, échéan
   // Rien avant ICS : la clé entière est gardée.
   assert.equal(suggestedPattern("ICS FR ZZZ RUM AB"), "ICS FR ZZZ RUM AB");
   assert.equal(suggestedPattern("PRLV FREE MOBILE"), "PRLV FREE MOBILE");
+});
+
+test("Règles : en cours, à venir ou terminée selon le mois", () => {
+  const phase = (schedule: Partial<Schedule>, period = "2026-12") =>
+    rulePhase(
+      rule({ schedule: { day: 5, windowDays: 3, ...schedule } }),
+      period,
+    );
+  assert.equal(phase({}), "current");
+  // Bornes incluses : le mois de fin est encore en cours, le suivant ne l'est plus.
+  assert.equal(phase({ end: "2026-12" }), "current");
+  assert.equal(phase({ end: "2026-12" }, "2027-01"), "ended");
+  assert.equal(phase({ start: "2027-01" }), "upcoming");
+  assert.equal(phase({ start: "2027-01" }, "2027-01"), "current");
+  // Saisonnière ou annuelle : en cours même entre deux échéances.
+  assert.equal(phase({ months: [6] }), "current");
+  assert.equal(phase({ every: { n: 12, anchor: "2026-01" } }), "current");
+  // Plus aucune échéance possible avant la date de fin.
+  assert.equal(phase({ months: [6], end: "2027-03" }), "ended");
+  // Cycle long : un mois sur 23, seulement en janvier (prochaine : 2049-01).
+  assert.equal(
+    phase({ months: [1], every: { n: 23, anchor: "2026-01" } }),
+    "current",
+  );
+  // Le calendrier d'une règle « ignorer » ne s'applique pas.
+  assert.equal(
+    rulePhase(
+      rule({
+        kind: "ignore",
+        schedule: { day: 1, windowDays: 3, end: "2025-12" },
+      }),
+      "2026-12",
+    ),
+    "current",
+  );
 });
 
 test("Règles : duplication indépendante de l'original", () => {

@@ -74,9 +74,7 @@ export function PlannedList({ occurrences, currency }: Props) {
         )}
       </div>
       {occurrences.length === 0 ? (
-        <p class="muted">
-          Aucune opération récurrente déclarée (backoffice local).
-        </p>
+        <p class="muted">Aucune opération prévue ce mois-ci.</p>
       ) : (
         <>
           {upcoming.length === 0 ? (

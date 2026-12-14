@@ -1,12 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
 import type { BackofficeData } from "../build/backoffice-api.ts";
+import { periodOf } from "../core/dates.ts";
 import { sortByAccountOrder } from "../core/rules.ts";
+import { rulePhase } from "../core/schedule.ts";
 import type { RecurringRule, RulesFile } from "../core/types.ts";
 import { fetchData, putRules } from "./api-client.ts";
 import { AccountsPanel } from "./components/accounts-panel.tsx";
 import { OperationsPanel } from "./components/operations-panel.tsx";
 import { RuleEditor } from "./components/rule-editor.tsx";
-import { RulesList } from "./components/rules-list.tsx";
+import { type RuleFilter, RulesList } from "./components/rules-list.tsx";
 import { SpendingPanel } from "./components/spending-panel.tsx";
 import { SuggestionsPanel } from "./components/suggestions-panel.tsx";
 import { TrackingPanel } from "./components/tracking-panel.tsx";
@@ -33,6 +35,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>("suivi");
   const [account, setAccount] = useState<string>("");
   const [editing, setEditing] = useState<RecurringRule>();
+  // Conservé ici : la liste est démontée pendant l'édition d'une règle.
+  const [ruleFilter, setRuleFilter] = useState<RuleFilter>("current");
   const [saving, setSaving] = useState(false);
 
   const reload = async () => {
@@ -79,7 +83,12 @@ export function App() {
     const rules = exists
       ? data.rules.rules.map((r) => (r.id === rule.id ? rule : r))
       : [...data.rules.rules, rule];
-    if (await save({ ...data.rules, rules })) setEditing(undefined);
+    if (!(await save({ ...data.rules, rules }))) return;
+    setEditing(undefined);
+    // La règle enregistrée reste visible, même si ses dates la changent de catégorie.
+    setRuleFilter((f) =>
+      f === "all" ? f : rulePhase(rule, periodOf(data.today)),
+    );
   };
 
   const deleteRule = (id: string) => {
@@ -178,6 +187,9 @@ export function App() {
               account={account}
               rules={data.rules.rules}
               txs={data.txs}
+              today={data.today}
+              filter={ruleFilter}
+              onFilter={setRuleFilter}
               onEdit={setEditing}
               onDelete={deleteRule}
               onToggle={(r) => void saveRule({ ...r, active: !r.active })}

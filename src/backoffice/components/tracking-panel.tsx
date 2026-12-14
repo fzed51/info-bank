@@ -14,7 +14,13 @@ import {
 } from "../../core/dates.ts";
 import { labelMatches } from "../../core/labels.ts";
 import { matchOccurrences } from "../../core/matching.ts";
-import type { ManualLink, Occurrence, RulesFile } from "../../core/types.ts";
+import { isScheduled, rulePhase } from "../../core/schedule.ts";
+import type {
+  ManualLink,
+  Occurrence,
+  RecurringRule,
+  RulesFile,
+} from "../../core/types.ts";
 
 interface Props {
   account: string;
@@ -27,16 +33,25 @@ const linkWindowDays = 20;
 
 export function TrackingPanel({ account, data, onSave }: Props) {
   const [open, setOpen] = useState<Occurrence>();
+  const [showEnded, setShowEnded] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const current = periodOf(data.today);
   const periods = periodRange(addMonths(current, -5), addMonths(current, 1));
   // Triées par jour d'échéance dans le mois, pas par ordre d'enregistrement.
-  const rules = data.rules.rules
+  const active = data.rules.rules
     .filter((r) => r.account === account && r.active && r.kind === "recurring")
     .sort(
       (a, b) =>
         a.schedule.day - b.schedule.day || a.name.localeCompare(b.name, "fr"),
     );
+  // Une règle sans aucune échéance dans les mois affichés ne donnerait qu'une ligne vide.
+  const inWindow = active.filter((r) =>
+    periods.some((p) => isScheduled(r.schedule, p)),
+  );
+  // Les règles terminées restent corrigeables, à la demande.
+  const isEnded = (r: RecurringRule) => rulePhase(r, current) === "ended";
+  const endedCount = inWindow.filter(isEnded).length;
+  const rules = showEnded ? inWindow : inWindow.filter((r) => !isEnded(r));
 
   // Toutes les règles du fichier participent au matching (une opération ne sert qu'une fois).
   const occurrences = useMemo(
@@ -69,7 +84,7 @@ export function TrackingPanel({ account, data, onSave }: Props) {
     setOpen(undefined);
   };
 
-  if (rules.length === 0)
+  if (active.length === 0)
     return (
       <section class="card">
         <p class="muted">
@@ -87,7 +102,10 @@ export function TrackingPanel({ account, data, onSave }: Props) {
         l'échéance n'a pas lieu ce mois-là. Les cases marquées ✎ ont été
         corrigées à la main.
       </p>
-      <div class="bo-scroll" ref={scroller}>
+      {rules.length === 0 && (
+        <p class="muted">Aucune échéance en cours sur ces mois.</p>
+      )}
+      <div class="bo-scroll" ref={scroller} hidden={rules.length === 0}>
         <table class="bo-table bo-grid-table">
           <thead>
             <tr>
@@ -144,6 +162,23 @@ export function TrackingPanel({ account, data, onSave }: Props) {
           </tbody>
         </table>
       </div>
+      {endedCount > 0 && (
+        <div>
+          <button
+            type="button"
+            class="button"
+            aria-expanded={showEnded}
+            onClick={() => {
+              setShowEnded(!showEnded);
+              setOpen(undefined);
+            }}
+          >
+            {showEnded
+              ? "Masquer les règles terminées"
+              : `Afficher les règles terminées (${endedCount})`}
+          </button>
+        </div>
+      )}
       {open && (
         <LinkPanel
           occ={open}
