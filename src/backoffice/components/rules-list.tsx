@@ -1,7 +1,12 @@
 import { useMemo, useState } from "preact/hooks";
 import { formatCents, formatShortDate } from "../../app/format.ts";
 import { type RuleHits, ruleHits } from "../../core/matching.ts";
-import { newRuleId, type RuleSortKey, sortRules } from "../../core/rules.ts";
+import {
+  duplicateRule,
+  newRuleId,
+  type RuleSortKey,
+  sortRules,
+} from "../../core/rules.ts";
 import { describeSchedule } from "../../core/schedule.ts";
 import type { RecurringRule, Tx } from "../../core/types.ts";
 
@@ -233,6 +238,14 @@ export function RulesList({
                         onClick={() => onEdit(r)}
                       >
                         <span aria-hidden="true">✎</span> Modifier
+                      </button>
+                      <button
+                        type="button"
+                        class="button bo-row-button"
+                        aria-label={`Dupliquer ${r.name}`}
+                        onClick={() => onEdit(duplicateRule(r))}
+                      >
+                        <span aria-hidden="true">+</span> Dupliquer
                       </button>
                       <button
                         type="button"

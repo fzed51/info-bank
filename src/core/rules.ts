@@ -111,6 +111,13 @@ export function validateRulesFile(value: unknown): RulesFile {
 
 export const newRuleId = (): string => `r-${crypto.randomUUID().slice(0, 8)}`;
 
+/** Copie indépendante d'une règle, à enregistrer comme nouvelle ; les liaisons manuelles ne suivent pas. */
+export const duplicateRule = (rule: RecurringRule): RecurringRule => ({
+  ...structuredClone(rule),
+  id: newRuleId(),
+  name: `${rule.name} (copie)`,
+});
+
 /**
  * Trie selon l'ordre choisi dans le backoffice : les comptes de `order` d'abord, dans cet
  * ordre, puis les autres dans leur ordre d'origine (nouveau compte : en dernier).

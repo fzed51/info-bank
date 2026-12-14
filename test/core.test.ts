@@ -44,6 +44,7 @@ import {
   unbudgetedCents,
 } from "../src/core/projection.ts";
 import {
+  duplicateRule,
   emptyRulesFile,
   sortRules,
   validateRulesFile,
@@ -655,6 +656,22 @@ test("Suggestions : motif coupé avant les références SEPA (ICS, RUM, échéan
   // Rien avant ICS : la clé entière est gardée.
   assert.equal(suggestedPattern("ICS FR ZZZ RUM AB"), "ICS FR ZZZ RUM AB");
   assert.equal(suggestedPattern("PRLV FREE MOBILE"), "PRLV FREE MOBILE");
+});
+
+test("Règles : duplication indépendante de l'original", () => {
+  const original = rule({ schedule: { day: 5, windowDays: 3, months: [1] } });
+  const copy = duplicateRule(original);
+  assert.notEqual(copy.id, original.id);
+  assert.deepEqual(copy, {
+    ...original,
+    id: copy.id,
+    name: "Loyer (copie)",
+  });
+  copy.schedule.months?.push(2);
+  assert.deepEqual(original.schedule.months, [1]);
+  assert.doesNotThrow(() =>
+    validateRulesFile({ ...emptyRulesFile(), rules: [original, copy] }),
+  );
 });
 
 test("Règles : validation du fichier", () => {
